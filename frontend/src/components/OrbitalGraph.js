@@ -66,9 +66,9 @@ export default function OrbitalGraph({ graphData }) {
       paper_bgcolor: 'black',
       scene: {
         camera: { eye: { x: 1.5, y: 1.5, z: 1.5 } },
-        xaxis: { title: 'X', color: 'red' },
-        yaxis: { title: 'Y', color: 'white' },
-        zaxis: { title: 'Z', color: 'green' },
+        xaxis: { title: { text: 'X' }, color: 'red' },
+        yaxis: { title: { text: 'Y' }, color: 'white' },
+        zaxis: { title: { text: 'Z' }, color: 'green' },
       }
     };
 
