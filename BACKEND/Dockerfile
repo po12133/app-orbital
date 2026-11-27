@@ -1,3 +1,14 @@
+# ---- Etapa 1: compila los programas Fortran ----
+FROM python:3.12-slim AS fortran
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gfortran \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY orbit-k1.f orbit-k2.f ./
+RUN gfortran -O2 -o orbit-k1 orbit-k1.f \
+    && gfortran -O2 -o orbit-k2 orbit-k2.f
+
+# ---- Etapa 2: imagen final (sin compilador) ----
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -5,23 +16,25 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     FLASK_ENV=production \
     PORT=5000
 
-# gfortran para compilar/ejecutar los programas orbit-k1 / orbit-k2
-# curl para el healthcheck de Coolify
+# apt-get upgrade aplica los parches de seguridad de Debian aunque la imagen base esté desactualizada
+# libgfortran5: runtime de los binarios Fortran · curl: healthcheck de Coolify
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gfortran curl \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends libgfortran5 curl \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt gunicorn
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt gunicorn
 
 COPY . .
+COPY --from=fortran /src/orbit-k1 /src/orbit-k2 ./
 
-# Compila los binarios Linux (el código los llama como ./orbit-k1 y ./orbit-k2)
-RUN gfortran -o orbit-k1 orbit-k1.f \
-    && gfortran -o orbit-k2 orbit-k2.f \
-    && chmod +x orbit-k1 orbit-k2
+RUN useradd --system --no-create-home appuser \
+    && chmod 755 orbit-k1 orbit-k2
+USER appuser
 
 EXPOSE 5000
 
